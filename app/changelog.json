@@ -1,0 +1,5 @@
+[
+  { "version": "1.0.0", "date": "2026-12-13",
+    "ar": ["الإصدار الأول", "ضبط ميل الرأس وقص تلقائي بمقاسات الصور الشخصية", "خلفية بيضاء مع تصحيح يدوي", "تحسين الإضاءة والألوان والحدّة", "كاميرا مع إرشاد مباشر", "أوراق طباعة ونسخ احتياطي وعمل دون اتصال"],
+    "en": ["First release", "Head levelling and automatic ID cropping", "White background with manual fixes", "Light, color and sharpness enhancement", "Camera with live guidance", "Print sheets, backup and offline use"] }
+]

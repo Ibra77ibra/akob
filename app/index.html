@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>اكوب</title>
+<meta name="description" content="ضبط الصور الشخصية بخلفية بيضاء على جهازك">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اكوب">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="offline" class="notice" role="status" data-i18n="offline" hidden></div>
+<div id="update" class="notice update" role="status" hidden><span data-i18n="updateReady"></span><button type="button" id="updateNow" data-i18n="updateNow"></button></div>
+
+<main id="home" class="view">
+  <header><button type="button" class="link" data-go="install" data-i18n="install"></button><span></span><button type="button" class="link" data-go="settings" data-i18n="settings"></button></header>
+  <div class="hero"><img src="icons/icon.svg" alt="" width="88" height="88"><h1 data-i18n="appName"></h1><p data-i18n="tagline"></p></div>
+  <button type="button" class="btn primary" data-go="camera" data-i18n="take"></button>
+  <label class="btn"><span data-i18n="pick"></span><input type="file" id="pick" accept="image/*"></label>
+  <p class="muted center" data-i18n="private"></p>
+  <h2 data-i18n="recent"></h2>
+  <p id="empty" class="muted" data-i18n="empty"></p>
+  <div id="grid" class="grid"></div>
+</main>
+
+<main id="camera" class="view" hidden>
+  <header><button type="button" class="back" data-back><span class="chev" aria-hidden="true">‹</span><span data-i18n="back"></span></button><h1 data-i18n="take"></h1><span></span></header>
+  <div class="stage"><video id="video" playsinline muted></video><div id="guide" class="guide"></div></div>
+  <p id="hint" class="hint" role="status" aria-live="polite"></p>
+  <label class="switch"><input type="checkbox" id="autoShot" checked><span data-i18n="autoShot"></span></label>
+  <button type="button" id="shutter" class="btn primary" data-i18n="shutter"></button>
+  <div class="row"><button type="button" id="flip" class="btn" data-i18n="flip"></button>
+  <label class="btn"><span data-i18n="camNative"></span><input type="file" id="native" accept="image/*" capture="user"></label></div>
+</main>
+
+<main id="editor" class="view" hidden>
+  <header><button type="button" class="back" data-back><span class="chev" aria-hidden="true">‹</span><span data-i18n="back"></span></button><h1 data-i18n="appName"></h1><span></span></header>
+  <div class="preview-wrap"><canvas id="preview" width="413" height="531"></canvas><div id="busy" class="busy" role="status"><span class="spinner"></span><span data-i18n="processing"></span></div></div>
+  <button type="button" id="compare" class="link" data-i18n="compare"></button>
+  <ul id="warnings" class="warnings"></ul>
+  <nav class="tabs"><button type="button" class="chip" data-tab="size" data-i18n="tabSize"></button><button type="button" class="chip" data-tab="pos" data-i18n="tabPos"></button><button type="button" class="chip" data-tab="bg" data-i18n="tabBg"></button><button type="button" class="chip" data-tab="fix" data-i18n="tabFix"></button></nav>
+  <section class="panel" data-panel="size">
+    <div class="chips" id="presets"></div>
+    <form id="customForm" class="row" hidden novalidate><label class="field"><span data-i18n="width"></span><input id="cw" type="number" inputmode="numeric" min="20" max="100" value="35"></label><label class="field"><span data-i18n="height"></span><input id="ch" type="number" inputmode="numeric" min="25" max="120" value="45"></label><button class="chip" data-i18n="apply"></button></form>
+    <p class="muted" data-i18n="sizeNote"></p>
+  </section>
+  <section class="panel" data-panel="pos" hidden>
+    <label class="slider"><span data-i18n="zoom"></span><input type="range" id="zoom" min="0.7" max="1.6" step="0.01" value="1"></label><label class="slider"><span data-i18n="rotate"></span><input type="range" id="rotate" min="-20" max="20" step="0.5" value="0"></label><label class="slider"><span data-i18n="dx"></span><input type="range" id="dx" min="-0.3" max="0.3" step="0.005" value="0"></label><label class="slider"><span data-i18n="dy"></span><input type="range" id="dy" min="-0.3" max="0.3" step="0.005" value="0"></label>
+    <p class="muted" data-i18n="dragHint"></p><button type="button" class="chip" id="resetPos" data-i18n="reset"></button>
+  </section>
+  <section class="panel" data-panel="bg" hidden>
+    <div class="chips"><button type="button" class="chip" data-bg="white" data-i18n="bgWhite"></button><button type="button" class="chip" data-bg="gray" data-i18n="bgGray"></button><button type="button" class="chip" data-bg="blue" data-i18n="bgBlue"></button><button type="button" class="chip" data-bg="keep" data-i18n="bgKeep"></button></div>
+    <h3 data-i18n="brush"></h3>
+    <div class="chips"><button type="button" class="chip" data-brush="0" data-i18n="brushOff"></button><button type="button" class="chip" data-brush="1" data-i18n="brushAdd"></button><button type="button" class="chip" data-brush="-1" data-i18n="brushErase"></button></div>
+    <label class="slider"><span data-i18n="brushSize"></span><input type="range" id="brushSize" min="8" max="80" step="1" value="28"></label>
+    <button type="button" class="chip" id="brushClear" data-i18n="brushClear"></button>
+  </section>
+  <section class="panel" data-panel="fix" hidden>
+    <label class="slider"><span data-i18n="auto"></span><input type="range" id="auto" min="0" max="1" step="0.05" value="0.8"></label><label class="slider"><span data-i18n="brightness"></span><input type="range" id="brightness" min="-1" max="1" step="0.05" value="0"></label><label class="slider"><span data-i18n="contrast"></span><input type="range" id="contrast" min="-1" max="1" step="0.05" value="0"></label><label class="slider"><span data-i18n="warmth"></span><input type="range" id="warmth" min="-1" max="1" step="0.05" value="0"></label><label class="slider"><span data-i18n="sharpen"></span><input type="range" id="sharpen" min="0" max="1" step="0.05" value="0.35"></label><label class="slider"><span data-i18n="denoise"></span><input type="range" id="denoise" min="0" max="1" step="0.05" value="0"></label>
+    <button type="button" class="chip" id="resetFix" data-i18n="reset"></button>
+  </section>
+  <label class="field inline"><span data-i18n="dpi"></span><select id="dpi"><option value="300">300 DPI</option><option value="600">600 DPI</option></select></label>
+  <button type="button" id="save" class="btn primary" data-i18n="save"></button>
+  <div class="row"><button type="button" class="btn" id="sheet10" data-i18n="sheet10"></button><button type="button" class="btn" id="sheetA4" data-i18n="sheetA4"></button></div>
+</main>
+
+<main id="settings" class="view" hidden>
+  <header><button type="button" class="back" data-back><span class="chev" aria-hidden="true">‹</span><span data-i18n="back"></span></button><h1 data-i18n="settings"></h1><span></span></header>
+  <h2 data-i18n="language"></h2><div class="chips"><button type="button" class="chip" data-lang="ar">العربية</button><button type="button" class="chip" data-lang="en">English</button></div>
+  <h2 data-i18n="theme"></h2><div class="chips"><button type="button" class="chip" data-theme-set="auto" data-i18n="themeAuto"></button><button type="button" class="chip" data-theme-set="light" data-i18n="themeLight"></button><button type="button" class="chip" data-theme-set="dark" data-i18n="themeDark"></button></div>
+  <h2 data-i18n="version"></h2><p><bdi id="version"></bdi></p>
+  <button type="button" class="btn" id="checkUpdate" data-i18n="checkUpdate"></button>
+  <button type="button" class="btn" id="rollback" data-i18n="rollback" hidden></button>
+  <button type="button" class="btn" id="restoreLatest" data-i18n="restoreLatest" hidden></button>
+  <h2 data-i18n="data"></h2>
+  <button type="button" class="btn" id="exportBtn" data-i18n="export"></button>
+  <label class="btn"><span data-i18n="import"></span><input type="file" id="importFile" accept="application/json,.json"></label>
+  <p class="muted" data-i18n="backupNote"></p>
+  <button type="button" class="btn danger" id="wipe" data-i18n="wipe"></button>
+  <p class="muted" data-i18n="private"></p>
+  <h2 data-i18n="changelog"></h2><div id="log"></div>
+</main>
+
+<main id="install" class="view" hidden>
+  <header><button type="button" class="back" data-back><span class="chev" aria-hidden="true">‹</span><span data-i18n="back"></span></button><h1 data-i18n="install"></h1><span></span></header>
+  <button type="button" class="btn primary" id="installNow" data-i18n="installNow" hidden></button>
+  <div class="card"><h2 data-i18n="iosT"></h2><ol><li data-i18n="ios1"></li><li data-i18n="ios2"></li><li data-i18n="ios3"></li></ol><p class="muted" data-i18n="iosNote"></p></div>
+  <div class="card"><h2 data-i18n="andT"></h2><p data-i18n="and1"></p></div>
+  <div class="card"><h2 data-i18n="pcT"></h2><p data-i18n="pc1"></p></div>
+</main>
+
+<dialog id="viewer"><img id="viewerImg" alt=""><p class="muted" data-i18n="holdSave"></p>
+  <button type="button" class="btn primary" id="vShare" data-i18n="share"></button>
+  <div class="row"><button type="button" class="btn danger" id="vDelete" data-i18n="del"></button><button type="button" class="btn" id="vClose" data-i18n="close"></button></div></dialog>
+<div id="toast" class="toast" role="alert" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import {analyzePose,headExtent,cropRect,mmToPx,PRESETS} from '../app/js/geometry.js';
+import {parseBackup,toBase64} from '../app/js/backup.js';
+import {toneLUTs,composite} from '../app/js/enhance.js';
+const front=[[40,50],[60,50],[50,61],[50,72],[30,54],[70,54]];
+test('pose: straight face',()=>{const p=analyzePose(front);assert.ok(Math.abs(p.roll)<1e-9);assert.equal(p.turned,false);assert.equal(p.tilted,false)});
+test('pose: roll recovered',()=>{const a=0.3,r=front.map(([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]);assert.ok(Math.abs(analyzePose(r).roll-a)<1e-9)});
+test('pose: turned head flagged',()=>{const q=front.map(p=>[...p]);q[2][0]=57;assert.equal(analyzePose(q).turned,true)});
+test('crop keeps aspect and head fraction',()=>{const h=headExtent(analyzePose(front),NaN);for(const p of PRESETS){const r=cropRect(h,p);assert.ok(Math.abs(r.w/r.h-p.w/p.h)<1e-9);assert.ok(Math.abs((h.chin-h.crown)/r.h-p.head)<1e-9);assert.ok(r.y<h.crown&&r.y+r.h>h.chin)}});
+test('mm to px',()=>{assert.equal(mmToPx(35,300),413);assert.equal(mmToPx(45,300),531)});
+test('neutral settings leave pixels unchanged',()=>{const l=toneLUTs({lo:0,hi:255,median:128,gains:[1,1,1]},{auto:0,brightness:0,contrast:0});for(const v of [0,77,128,255])assert.equal(l[0][v],v)});
+test('composite',()=>{const d=new Uint8ClampedArray([10,20,30,255,10,20,30,255]);composite(d,[0,1],[255,255,255]);assert.deepEqual([...d],[255,255,255,255,10,20,30,255])});
+test('backup: valid',async()=>{const data=toBase64(new Uint8Array([0xff,0xd8,1,2]));const r=await parseBackup(JSON.stringify({app:'akob',format:1,photos:[{data,created:1,preset:'35x45'}]}));assert.equal(r[0].id.length,64)});
+test('backup: invalid rejected',async()=>{for(const bad of ['x','{}',JSON.stringify({app:'akob',format:1,photos:[{data:'AAAA',created:1,preset:'35x45'}]}),JSON.stringify({app:'akob',format:1,photos:[{data:'/9g=',created:1,preset:'<b>'}]})])await assert.rejects(parseBackup(bad))});

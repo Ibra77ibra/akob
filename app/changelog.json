@@ -1,4 +1,7 @@
 [
+  { "version": "1.1.0", "date": "2026-12-13",
+    "ar": ["تصدير بدقة 4K من الصورة الأصلية", "الحفاظ على دقة أعلى للصور المستوردة والملتقطة", "عرض دقة الأصل داخل الإطار", "صور مصغرة أخف في الصفحة الرئيسية"],
+    "en": ["4K export rendered from the original photo", "Higher resolution kept for imported and captured photos", "Shows original pixels inside the frame", "Lighter thumbnails on the home screen"] },
   { "version": "1.0.0", "date": "2026-12-13",
     "ar": ["الإصدار الأول", "ضبط ميل الرأس وقص تلقائي بمقاسات الصور الشخصية", "خلفية بيضاء مع تصحيح يدوي", "تحسين الإضاءة والألوان والحدّة", "كاميرا مع إرشاد مباشر", "أوراق طباعة ونسخ احتياطي وعمل دون اتصال"],
     "en": ["First release", "Head levelling and automatic ID cropping", "White background with manual fixes", "Light, color and sharpness enhancement", "Camera with live guidance", "Print sheets, backup and offline use"] }

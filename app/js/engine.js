@@ -133,7 +133,8 @@ export async function cut(src, info, preset, adj) {
   const tone = fx.analyzeTone(rgba.data, mask);
   const sharp = fx.sharpness(ctx2d(image).getImageData(W >> 2, H >> 2, W >> 1, H >> 2).data, W >> 1, H >> 2);
   const headPx = info.head ? info.head.chin - info.head.crown : rect.h;
-  return { W, H, rgba, mask, tone, sharp, missing: gaps / gapTotal > 0.03, headPx };
+  const real = { w: Math.round(rect.w), h: Math.round(rect.h) };
+  return { W, H, rgba, mask, tone, sharp, missing: gaps / gapTotal > 0.03, headPx, src, frame, rect, real };
 }
 
 export function warnings(info, c) {
@@ -186,3 +187,24 @@ export function printSheet(photo, preset, sheet, dpi = 300) {
 
 // كشف سريع لإطار الكاميرا
 export async function quickFace(src) { const L = Math.max(src.width, src.height); return (await detectIn(src, (src.width - L) / 2, (src.height - L) / 2, L))[0]; }
+
+export const LONG_4K = 3840;
+export const size4k = preset => preset.h >= preset.w ? { w: Math.round(LONG_4K * preset.w / preset.h), h: LONG_4K } : { w: LONG_4K, h: Math.round(LONG_4K * preset.h / preset.w) };
+
+// تصدير عالي الدقة: يعاد القص من الصورة الأصلية بدل تكبير المعاينة
+export function finishLarge(c, preset, opts, edits) {
+  const { w, h } = size4k(preset), image = renderRegion(c.src, c.frame, c.rect, w, h);
+  const img = ctx2d(image).getImageData(0, 0, w, h), d = img.data;
+  let alpha = null;
+  if (opts.removeBg) {
+    let low = c.mask;
+    if (edits) { low = Float32Array.from(c.mask); for (let p = 0; p < low.length; p++) { const e = edits[p]; if (e > 0) low[p] += (1 - low[p]) * e; else if (e < 0) low[p] *= 1 + e; } }
+    alpha = fx.upsampleAlpha(c.rgba.data, low, c.W, c.H, d, w, h);
+  }
+  fx.denoise(d, w, h, opts.denoise);
+  fx.applyLUTs(d, fx.toneLUTs(c.tone, opts));
+  fx.sharpen(d, w, h, opts.sharpen, Math.max(1, Math.round(w / c.W / 2)));
+  if (alpha) fx.composite(d, alpha, opts.bg);
+  ctx2d(image).putImageData(img, 0, 0);
+  return image;
+}

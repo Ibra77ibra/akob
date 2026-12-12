@@ -1,8 +1,8 @@
 // يُولَّد sw.js من هذا الملف بواسطة build.mjs
-const VERSION = '1.0.0', SCHEMA = 1, FILES = [
+const VERSION = '1.1.0', SCHEMA = 1, FILES = [
  [
   "./changelog.json",
-  "8888d4d9c3c5e643a92f4d93f20b5638be91533b4cb6ab433f9c7956ea728f4d"
+  "2c64060342bafffc9b835b1efa6a13be2abf0efacf7bfc95fafaa236bb8e8ac5"
  ],
  [
   "./icons/apple-touch-icon.png",
@@ -26,19 +26,19 @@ const VERSION = '1.0.0', SCHEMA = 1, FILES = [
  ],
  [
   "./index.html",
-  "9ea538dfefea4f2de366b0962c0c14100d66a8d095541eead17f0a52a13b4da2"
+  "4e5b651e9882c4036e396a6203ede2ffec9a9130da07513e336f39c3d8e4b6a5"
  ],
  [
   "./js/app.js",
-  "8a7800f274b272580b88cd980535e66439e7c30bed0b03c3ff62e9f2837c5a94"
+  "ebd9182ed87142e2450a1be5d7c87ab93acf043818c36b79961667d1c415c0b5"
  ],
  [
   "./js/backup.js",
-  "5135e3b1c96cfaf73c829fce420bb12af3298e8b5c3cebf177d7c05b0943d238"
+  "6ebddd09783cbfc82df967b3d32ea07e3f33200bb8df7202f1dc5c40aa36ef31"
  ],
  [
   "./js/camera.js",
-  "18fc14ec61d12c6287d8f68728500278278714d3287168cf527d930ab5c363b0"
+  "067b3b5f2ed58f73d7792ed4f01c7ba55abc4a11a49731d3b7b298dd42df6c86"
  ],
  [
   "./js/db.js",
@@ -46,11 +46,11 @@ const VERSION = '1.0.0', SCHEMA = 1, FILES = [
  ],
  [
   "./js/engine.js",
-  "45a63fe73a55eeea6aec34df2311ee33228343d87fdef2003ed0cfb51061a5b9"
+  "5ac4966e8c99b52cb22dca5cb71092c2a7bf95b97f2e81290eeca2887bdbad13"
  ],
  [
   "./js/enhance.js",
-  "99ea2a6cfb480583dd7bf6c1fc9c020e33432508e75e5154691df31aa5a724bc"
+  "ee6c8b6a6917b584c5d8d45c4fc09dbf1da73d05fc05a3281cd1b3363e0afb9c"
  ],
  [
   "./js/geometry.js",
@@ -58,7 +58,7 @@ const VERSION = '1.0.0', SCHEMA = 1, FILES = [
  ],
  [
   "./js/i18n.js",
-  "b7b8f0c2471b12b62b2059281b43ac8e4ec76bc6ccc48cf5874b762ae58aa02b"
+  "40a60d04b10dc86389eca9b1f76fcf9cdabccd076916a9c1d98c5b43817985a8"
  ],
  [
   "./js/nn.js",

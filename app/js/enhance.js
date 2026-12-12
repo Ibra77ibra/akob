@@ -62,10 +62,10 @@ export function refineMask(d, mask, w, h) {
   return out;
 }
 
-export function sharpen(d, w, h, amount) {
+export function sharpen(d, w, h, amount, radius = 1) {
   if (amount <= 0) return;
   const Y = new Float32Array(w * h); for (let p = 0; p < Y.length; p++) Y[p] = luma(d, p * 4);
-  const B = boxBlur(Y, w, h, 1);
+  const B = boxBlur(Y, w, h, radius);
   for (let p = 0, i = 0; p < Y.length; p++, i += 4) { const diff = Y[p] - B[p]; if (Math.abs(diff) < 2) continue; const add = clamp(diff * amount * 1.6, -40, 40); d[i] += add; d[i + 1] += add; d[i + 2] += add; }
 }
 
@@ -89,4 +89,28 @@ export function sharpness(d, w, h) {
   let s = 0, s2 = 0, n = 0;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = (y * w + x) * 4; const v = 4 * luma(d, i) - luma(d, i - 4) - luma(d, i + 4) - luma(d, i - w * 4) - luma(d, i + w * 4); s += v; s2 += v * v; n++; }
   return s2 / n - (s / n) ** 2;
+}
+
+function sampler(src, w, h, W, H) { // استيفاء ثنائي الخطية من دقة منخفضة إلى عالية
+  return (x, y) => {
+    const u = Math.min(w - 1, Math.max(0, (x + 0.5) * w / W - 0.5)), v = Math.min(h - 1, Math.max(0, (y + 0.5) * h / H - 0.5));
+    const x0 = u | 0, y0 = v | 0, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), fx = u - x0, fy = v - y0;
+    return (src[y0 * w + x0] * (1 - fx) + src[y0 * w + x1] * fx) * (1 - fy) + (src[y1 * w + x0] * (1 - fx) + src[y1 * w + x1] * fx) * fy;
+  };
+}
+export const upsamplePlane = (src, w, h, W, H) => { const at = sampler(src, w, h, W, H), out = new Float32Array(W * H); for (let y = 0, p = 0; y < H; y++) for (let x = 0; x < W; x++, p++) out[p] = at(x, y); return out; };
+
+// Fast guided upsampling: حافة القناع تتبع تفاصيل الصورة عالية الدقة دون استهلاك ذاكرة كبير
+export function upsampleAlpha(low, alpha, w, h, high, W, H) {
+  const n = w * h, r = 2, eps = 0.001, I = new Float32Array(n); for (let p = 0; p < n; p++) I[p] = luma(low, p * 4) / 255;
+  const mI = boxBlur(I, w, h, r), mP = boxBlur(alpha, w, h, r), mIP = boxBlur(I.map((v, p) => v * alpha[p]), w, h, r), mII = boxBlur(I.map(v => v * v), w, h, r);
+  const a = new Float32Array(n), b = new Float32Array(n);
+  for (let p = 0; p < n; p++) { a[p] = (mIP[p] - mI[p] * mP[p]) / (mII[p] - mI[p] * mI[p] + eps); b[p] = mP[p] - a[p] * mI[p]; }
+  const A = sampler(boxBlur(a, w, h, r), w, h, W, H), B = sampler(boxBlur(b, w, h, r), w, h, W, H), P = sampler(alpha, w, h, W, H), M = sampler(mP, w, h, W, H);
+  const out = new Float32Array(W * H);
+  for (let y = 0, p = 0; y < H; y++) for (let x = 0; x < W; x++, p++) {
+    const s = P(x, y), m = M(x, y);
+    out[p] = s > 0.995 && m > 0.995 ? 1 : s < 0.005 && m < 0.005 ? 0 : clamp(A(x, y) * luma(high, p * 4) / 255 + B(x, y), 0, 1);
+  }
+  return out;
 }

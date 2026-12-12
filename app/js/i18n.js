@@ -15,7 +15,7 @@ const S = {
   bgWhite: ['أبيض', 'White'], bgGray: ['رمادي فاتح', 'Light gray'], bgBlue: ['أزرق فاتح', 'Light blue'], bgKeep: ['الأصلية', 'Original'],
   brush: ['تصحيح يدوي للخلفية', 'Fix background by hand'], brushOff: ['إيقاف', 'Off'], brushAdd: ['استرجاع', 'Restore'], brushErase: ['مسح', 'Erase'], brushSize: ['حجم الفرشاة', 'Brush size'], brushClear: ['إلغاء التصحيح', 'Clear fixes'],
   auto: ['تحسين تلقائي', 'Auto enhance'], brightness: ['السطوع', 'Brightness'], contrast: ['التباين', 'Contrast'], warmth: ['دفء الألوان', 'Warmth'], sharpen: ['الحدّة', 'Sharpen'], denoise: ['تقليل التشويش', 'Reduce noise'],
-  save: ['حفظ الصورة', 'Save photo'], sheet10: ['ورقة طباعة 10×15', '10×15 cm print sheet'], sheetA4: ['ورقة A4', 'A4 sheet'], dpi: ['دقة التصدير', 'Export resolution'],
+  save: ['حفظ الصورة', 'Save photo'], sheet10: ['ورقة طباعة 10×15', '10×15 cm print sheet'], sheetA4: ['ورقة A4', 'A4 sheet'], dpi: ['دقة التصدير', 'Export resolution'], realRes: ['دقة الأصل داخل الإطار (بكسل):', 'Original pixels inside the frame:'], upscaleNote: ['تصدير 4K سيكبّرها، والتكبير لا يضيف تفاصيل. للأفضل استخدم «كاميرا الجهاز» أو صورة أقرب.', '4K export will enlarge it, which adds no detail. For best results use “Device camera” or a closer photo.'],
   saved: ['تم الحفظ في «صوري».', 'Saved to your photos.'], savedDup: ['هذه الصورة محفوظة مسبقًا.', 'This photo is already saved.'],
   holdSave: ['اضغط مطولًا على الصورة ثم اختر «حفظ الصورة»، أو استخدم زر المشاركة.', 'Long-press the image and choose “Save”, or use Share.'],
   share: ['مشاركة أو حفظ', 'Share or save'], download: ['تنزيل', 'Download'], close: ['إغلاق', 'Close'], del: ['حذف', 'Delete'], confirmDel: ['حذف هذه الصورة نهائيًا؟', 'Delete this photo permanently?'],

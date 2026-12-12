@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id), $$ = s => [...document.querySelecto
 const BG = { white: [255, 255, 255], gray: [236, 236, 238], blue: [219, 234, 250], keep: null };
 const DEFAULT_ADJ = () => ({ zoom: 1, rotate: 0, dx: 0, dy: 0 });
 const DEFAULT_FIX = () => ({ auto: 0.8, brightness: 0, contrast: 0, warmth: 0, sharpen: 0.35, denoise: 0 });
-const prefs = { lang: 'ar', theme: 'auto', preset: '35x45', custom: { w: 35, h: 45 }, bg: 'white', dpi: '300', autoShot: true };
+const prefs = { lang: 'ar', theme: 'auto', preset: '35x45', custom: { w: 35, h: 45 }, bg: 'white', quality: '4k', autoShot: true };
 let session = null, view = 'home', viewing = null, installEvent = null, camera;
 
 /* ---------- عام ---------- */
@@ -22,7 +22,7 @@ function applyPrefs() {
   setLang(prefs.lang);
   if (prefs.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = prefs.theme;
   pressed('data-lang', prefs.lang); pressed('data-theme-set', prefs.theme); pressed('data-bg', prefs.bg);
-  $('dpi').value = prefs.dpi; $('autoShot').checked = prefs.autoShot; $('cw').value = prefs.custom.w; $('ch').value = prefs.custom.h;
+  $('dpi').value = prefs.quality; $('autoShot').checked = prefs.autoShot; $('cw').value = prefs.custom.w; $('ch').value = prefs.custom.h;
   buildPresets(); if (session?.cut) showWarnings(); renderLog();
 }
 
@@ -45,7 +45,7 @@ async function loadFile(file) {
     return fit(img, img.naturalWidth, img.naturalHeight);
   } finally { URL.revokeObjectURL(url); }
 }
-function fit(source, w, h) { const k = Math.min(1, 2600 / Math.max(w, h)); const c = engine.canvas(Math.round(w * k), Math.round(h * k)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(source, 0, 0, c.width, c.height); return c; }
+function fit(source, w, h) { const k = Math.min(1, 4096 / Math.max(w, h)); const c = engine.canvas(Math.round(w * k), Math.round(h * k)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(source, 0, 0, c.width, c.height); return c; }
 
 async function onFile(input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
@@ -96,6 +96,9 @@ function drawPreview(c) { const pv = $('preview'); pv.width = c.width; pv.height
 function showWarnings() {
   const list = engine.warnings(session.info, session.cut);
   $('warnings').replaceChildren(...(list.length ? list : ['good']).map(k => { const li = document.createElement('li'); li.textContent = t(k); if (k === 'good') li.className = 'good'; return li; }));
+  const { real } = session.cut, note = document.createElement('li'); note.className = 'good';
+  const enough = real.h >= engine.size4k(preset()).h * 0.8;
+  note.textContent = `${t('realRes')} ${real.w}×${real.h}. ${enough ? '' : t('upscaleNote')}`; $('warnings').append(note);
 }
 function buildPresets() {
   $('presets').replaceChildren(...[...PRESETS.map(p => p.id), 'custom'].map(id => {
@@ -157,17 +160,33 @@ function openViewer(blob, name, id) {
   viewing = { blob, name, id, url: URL.createObjectURL(blob) };
   $('viewerImg').src = viewing.url; $('vDelete').hidden = !id; if (!$('viewer').open) $('viewer').showModal();
 }
+async function thumbnail(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = 360 / Math.max(img.naturalWidth, img.naturalHeight);
+    return await (await engine.toJpeg(img, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k), 96, 0.85)).arrayBuffer();
+  } finally { URL.revokeObjectURL(url); }
+}
 async function save() {
   if (!session?.out) return;
+  const s = session;
+  busy(true);
   try {
-    const p = preset(), dpi = Number($('dpi').value);
-    const blob = await engine.toJpeg(session.out, mmToPx(p.w, dpi), mmToPx(p.h, dpi), dpi);
+    await new Promise(r => setTimeout(r, 60)); // نترك الواجهة ترسم مؤشر الانتظار
+    const p = preset(), quality = $('dpi').value;
+    let out, w, h, dpi;
+    if (quality === '4k') { out = engine.finishLarge(s.cut, p, options(), s.edits); w = out.width; h = out.height; dpi = Math.round(h / (p.h / 25.4)); }
+    else { dpi = Number(quality); out = s.out; w = mmToPx(p.w, dpi); h = mmToPx(p.h, dpi); }
+    const blob = await engine.toJpeg(out, w, h, dpi);
+    if (out !== s.out) out.width = out.height = 0; // تحرير الذاكرة
     const bytes = await blob.arrayBuffer(), id = await sha256(bytes), dup = await db.hasPhoto(id);
-    if (!dup) await db.putPhoto({ id, created: Date.now(), preset: p.id, bytes });
+    if (!dup) await db.putPhoto({ id, created: Date.now(), preset: p.id, bytes, thumb: await thumbnail(blob) });
     navigator.storage?.persist?.();
     toast(t(dup ? 'savedDup' : 'saved'));
-    openViewer(blob, `akob-${p.id}-${dpi}dpi.jpg`, id);
+    openViewer(blob, `akob-${p.id}-${w}x${h}.jpg`, id);
   } catch (e) { console.error(e); toast(t('errSave'), true); }
+  finally { if (s === session) busy(false); }
 }
 async function sheet(size, name) {
   if (!session?.out) return;
@@ -183,7 +202,7 @@ async function renderGrid() {
   thumbs.forEach(URL.revokeObjectURL); thumbs = [];
   $('empty').hidden = list.length > 0;
   $('grid').replaceChildren(...list.map(p => {
-    const blob = new Blob([p.bytes], { type: 'image/jpeg' }), url = URL.createObjectURL(blob); thumbs.push(url);
+    const blob = new Blob([p.bytes], { type: 'image/jpeg' }), url = URL.createObjectURL(p.thumb ? new Blob([p.thumb], { type: 'image/jpeg' }) : blob); thumbs.push(url);
     const b = document.createElement('button'); b.type = 'button'; const img = document.createElement('img'); img.src = url; img.alt = p.preset; b.append(img);
     b.onclick = () => openViewer(blob, `akob-${p.preset}.jpg`, p.id); return b;
   }));
@@ -209,10 +228,10 @@ async function exportBackup() {
 async function importBackup(input) {
   const file = input.files[0]; input.value = ''; if (!file) return;
   let photos;
-  try { if (file.size > 100e6) throw new Error('size'); photos = await parseBackup(await file.text()); } catch { return toast(t('badBackup'), true); }
+  try { if (file.size > 300e6) throw new Error('size'); photos = await parseBackup(await file.text()); } catch { return toast(t('badBackup'), true); }
   try {
     let added = 0;
-    for (const p of photos) if (!await db.hasPhoto(p.id)) { await db.putPhoto({ ...p, bytes: p.bytes.buffer }); added++; }
+    for (const p of photos) if (!await db.hasPhoto(p.id)) { await db.putPhoto({ ...p, bytes: p.bytes.buffer, thumb: await thumbnail(new Blob([p.bytes], { type: 'image/jpeg' })).catch(() => undefined) }); added++; }
     toast(`${t('imported')} ${added}`);
   } catch { toast(t('errSave'), true); }
 }
@@ -240,7 +259,7 @@ function bind() {
     if (!(Number.isInteger(w) && Number.isInteger(h) && w >= 20 && w <= 100 && h >= 25 && h <= 120)) return toast(`${t('width')}: 20–100 · ${t('height')}: 25–120`, true);
     prefs.custom = { w, h }; savePrefs(); recut();
   };
-  $('dpi').onchange = e => { prefs.dpi = e.target.value; savePrefs(); };
+  $('dpi').onchange = e => { prefs.quality = e.target.value; savePrefs(); };
   $('save').onclick = save;
   $('sheet10').onclick = () => sheet({ w: 102, h: 152 }, 'akob-sheet-10x15.jpg');
   $('sheetA4').onclick = () => sheet({ w: 210, h: 297 }, 'akob-sheet-A4.jpg');

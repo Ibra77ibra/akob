@@ -1,5 +1,5 @@
 // تنسيق النسخة الاحتياطية والتحقق منها
-const MAX_PHOTOS = 500, MAX_DATA = 8_000_000;
+const MAX_PHOTOS = 500, MAX_DATA = 24_000_000;
 export async function sha256(buf) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 export const toBase64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 export const fromBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));

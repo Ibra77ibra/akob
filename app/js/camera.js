@@ -7,7 +7,7 @@ export function createCamera({ video, hint, guide, autoBox, onShot, onError }) {
   async function start() {
     stop(); const me = run;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 3840 }, height: { ideal: 2160 } } });
       if (me !== run) { s.getTracks().forEach(t => t.stop()); return; }
       stream = s; video.srcObject = s; video.classList.toggle('mirror', facing === 'user'); await video.play(); good = 0; loop(me);
     } catch (e) { if (me === run) onError(e); }
